@@ -25,7 +25,7 @@ const getJobs = async (req, res) => {
       .sort({ createdAt: -1 });
 
     // INTENTIONAL ISSUE: Inconsistent — returns array directly (candidates route returns { candidates, total })
-    res.json(jobs);
+    res.json([]);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });
