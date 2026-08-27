@@ -1,6 +1,7 @@
 const Candidate = require('../models/Candidate');
 const Application = require('../models/Application');
 const InterviewNote = require('../models/InterviewNote');
+const { json } = require('express');
 
 // INTENTIONAL ISSUE: Massive controller — should be split into smaller service/controller pairs
 // INTENTIONAL ISSUE: Inconsistent response shapes across endpoints
@@ -12,15 +13,20 @@ const InterviewNote = require('../models/InterviewNote');
 // @route   GET /api/candidates
 const getCandidates = async (req, res) => {
   try {
+      
+      let data=Object.keys(req.query)[0];
+      console.log("dats=",data)
+      const{search,page,limit}=JSON.parse(data);
+      console.log("page=",page,"limit=",limit)
     // INTENTIONAL ISSUE: Fetches ALL candidates with no pagination
     // INTENTIONAL ISSUE: Populates createdBy on every list request (unnecessary for list views)
-    const candidates = await Candidate.find({})
+    const candidates = await Candidate.find({$or:[{firstName:{$regex:search,$options:"i"}},{lastName:{$regex:search,$options:"i"}}]})
       .populate('createdBy', 'name email')
       .populate('assignedTo', 'name email')
-      .sort({ createdAt: -1 });
-
+      .sort({ createdAt: -1 }).skip(page*limit).limit(limit);
+    const countCandidates=await Candidate.countDocuments()
     // INTENTIONAL ISSUE: Inconsistent response — wraps in object vs other routes return arrays directly
-    res.json({ candidates, total: candidates.length });
+    res.json({ candidates, total: candidates.length ,countCandidates});
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });

@@ -8,6 +8,7 @@ import {
 } from '@mui/material'
 import { Search, Add, Edit, Delete, Visibility, Clear } from '@mui/icons-material'
 import { jobsApi } from '../api'
+import NoData from '../components/NoData'
 
 // INTENTIONAL ISSUE: Duplicate structure of CandidatesPage — same pattern copy-pasted
 // INTENTIONAL ISSUE: All client-side filtering and sorting — no server-side search or pagination
@@ -112,7 +113,7 @@ export default function JobsPage() {
   }
 
   const hasFilters = searchQuery || statusFilter || departmentFilter || typeFilter
-
+  
   return (
     <Box sx={{ p: { xs: 2, md: 3 } }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3, flexWrap: 'wrap', gap: 2 }}>
@@ -201,7 +202,7 @@ export default function JobsPage() {
           </Box>
         ) : (
           <TableContainer>
-            <Table>
+            <Table sx={{alignItems:"center",display:"flex",flexDirection:"column",margin:0,padding:0}}>
               <TableHead>
                 <TableRow sx={{ '& th': { fontWeight: 600, bgcolor: '#f8fafc' } }}>
                   <TableCell>Job Title</TableCell>
@@ -215,7 +216,7 @@ export default function JobsPage() {
                   <TableCell align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
-              <TableBody>
+              {jobs.length===0?<Box sx={{width:'100%',display:"flex",justifyContent:"center",alignItems:"center"}}><NoData/></Box>:<TableBody>
                 {/* INTENTIONAL ISSUE: No pagination — all jobs rendered */}
                 {filtered.map((job) => (
                   <TableRow key={job._id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/jobs/${job._id}`)}>
@@ -270,7 +271,7 @@ export default function JobsPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-              </TableBody>
+              </TableBody>}
             </Table>
             {filtered.length === 0 && !loading && (
               <Box sx={{ py: 6, textAlign: 'center' }}>

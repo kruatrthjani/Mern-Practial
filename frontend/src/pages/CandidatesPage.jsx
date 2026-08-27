@@ -5,6 +5,7 @@ import {
   Chip, Avatar, IconButton, Select, MenuItem, FormControl, InputLabel,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   Paper, Tooltip, CircularProgress, Menu, Divider, Grid,
+  TablePagination,
 } from '@mui/material'
 import {
   Search, PersonAdd, Edit, Delete, Visibility, MoreVert,
@@ -37,7 +38,7 @@ const availabilityLabels = {
 
 export default function CandidatesPage() {
   const navigate = useNavigate()
-
+  const [debouncequery,setDebounceQuery]=useState("")
   const [candidates, setCandidates] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -48,14 +49,23 @@ export default function CandidatesPage() {
   const [anchorEl, setAnchorEl] = useState(null)
   const [selectedCandidate, setSelectedCandidate] = useState(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10)
+  const [totalPages, setTotalPages] = useState(1)
 
+
+  useEffect(()=>{
+    const timer=setTimeout(()=>{setDebounceQuery(searchQuery)},500)
+    return()=>{clearTimeout(timer)}
+  },[searchQuery])
   // INTENTIONAL ISSUE: Fetch runs in useEffect inside the component
   useEffect(() => {
     const fetchCandidates = async () => {
       try {
         setLoading(true)
-        const { data } = await candidatesApi.getAll()
+        const { data } = await candidatesApi.getAll({ search: debouncequery, page, limit })
         setCandidates(data.candidates || [])
+        setTotalPages(data.countCandidates / limit)
       } catch (err) {
         console.error(err)
         // INTENTIONAL ISSUE: No error state set — user sees empty list
@@ -64,71 +74,73 @@ export default function CandidatesPage() {
       }
     }
     fetchCandidates()
-  }, [])
+  }, [debouncequery,page,limit])
 
   // INTENTIONAL ISSUE: All filtering done client-side — no server-side search or pagination
   // INTENTIONAL ISSUE: This runs on every render with no useMemo
-  const getFilteredCandidates = () => {
-    let result = [...candidates]
+  // const getFilteredCandidates = () => {
+  //   let result = [...candidates]
 
-    // INTENTIONAL ISSUE: Search fires on every character change — no debounce
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase()
-      result = result.filter(c =>
-        `${c.firstName} ${c.lastName}`.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q) ||
-        (c.currentTitle || '').toLowerCase().includes(q) ||
-        (c.currentCompany || '').toLowerCase().includes(q) ||
-        (c.skills || []).some(s => s.toLowerCase().includes(q))
-      )
-    }
+  //   // INTENTIONAL ISSUE: Search fires on every character change — no debounce
+  //   if (searchQuery) {
+  //     const q = searchQuery.toLowerCase()
+  //     result = result.filter(c =>
+  //       `${c.firstName} ${c.lastName}`.toLowerCase().includes(q) ||
+  //       c.email.toLowerCase().includes(q) ||
+  //       (c.currentTitle || '').toLowerCase().includes(q) ||
+  //       (c.currentCompany || '').toLowerCase().includes(q) ||
+  //       (c.skills || []).some(s => s.toLowerCase().includes(q))
+  //     )
+  //   }
 
-    if (statusFilter) {
-      result = result.filter(c => c.status === statusFilter)
-    }
+  //   if (statusFilter) {
+  //     result = result.filter(c => c.status === statusFilter)
+  //   }
 
-    if (sourceFilter) {
-      result = result.filter(c => c.source === sourceFilter)
-    }
+  //   if (sourceFilter) {
+  //     result = result.filter(c => c.source === sourceFilter)
+  //   }
 
-    // INTENTIONAL ISSUE: Sorting also done client-side
-    result.sort((a, b) => {
-      let aVal = a[sortBy]
-      let bVal = b[sortBy]
-      if (sortBy === 'name') {
-        aVal = `${a.firstName} ${a.lastName}`
-        bVal = `${b.firstName} ${b.lastName}`
-      }
-      if (sortBy === 'createdAt' || sortBy === 'updatedAt') {
-        return sortOrder === 'asc'
-          ? new Date(aVal) - new Date(bVal)
-          : new Date(bVal) - new Date(aVal)
-      }
-      if (typeof aVal === 'string') {
-        return sortOrder === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal)
-      }
-      return sortOrder === 'asc' ? aVal - bVal : bVal - aVal
-    })
+  //   // INTENTIONAL ISSUE: Sorting also done client-side
+  //   result.sort((a, b) => {
+  //     let aVal = a[sortBy]
+  //     let bVal = b[sortBy]
+  //     if (sortBy === 'name') {
+  //       aVal = `${a.firstName} ${a.lastName}`
+  //       bVal = `${b.firstName} ${b.lastName}`
+  //     }
+  //     if (sortBy === 'createdAt' || sortBy === 'updatedAt') {
+  //       return sortOrder === 'asc'
+  //         ? new Date(aVal) - new Date(bVal)
+  //         : new Date(bVal) - new Date(aVal)
+  //     }
+  //     if (typeof aVal === 'string') {
+  //       return sortOrder === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal)
+  //     }
+  //     return sortOrder === 'asc' ? aVal - bVal : bVal - aVal
+  //   })
 
-    return result
-  }
+  //   return result
+  // }
 
-  const filtered = getFilteredCandidates()
+  // const filtered = getFilteredCandidates()
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this candidate?')) return
-    setDeleteLoading(true)
-    try {
-      await candidatesApi.delete(id)
-      setCandidates(prev => prev.filter(c => c._id !== id))
-    } catch (err) {
-      console.error(err)
-      alert('Failed to delete candidate')
-    } finally {
-      setDeleteLoading(false)
-      setAnchorEl(null)
-    }
-  }
+  // const handleDelete = async (id) => {
+  //   if (!window.confirm('Delete this candidate?')) return
+  //   setDeleteLoading(true)
+  //   try {
+  //     await candidatesApi.delete(id)
+  //     setCandidates(prev => prev.filter(c => c._id !== id))
+  //   } catch (err) {
+  //     console.error(err)
+  //     alert('Failed to delete candidate')
+  //   } finally {
+  //     setDeleteLoading(false)
+  //     setAnchorEl(null)
+  //   }
+  // }
+
+
 
   const clearFilters = () => {
     setSearchQuery('')
@@ -145,7 +157,7 @@ export default function CandidatesPage() {
         <Box>
           <Typography variant="h5">Candidates</Typography>
           <Typography variant="body2" color="text.secondary">
-            {loading ? '...' : `${filtered.length.toLocaleString()} of ${candidates.length.toLocaleString()} candidates`}
+            {loading ? '...' : `${candidates.length.toLocaleString()} of ${candidates.length.toLocaleString()} candidates`}
           </Typography>
         </Box>
         <Button variant="contained" startIcon={<PersonAdd />} onClick={() => navigate('/candidates/new')}>
@@ -245,7 +257,7 @@ export default function CandidatesPage() {
               </TableHead>
               <TableBody>
                 {/* INTENTIONAL ISSUE: Renders ALL filtered records — no pagination */}
-                {filtered.map((candidate) => (
+                {candidates.map((candidate) => (
                   <TableRow
                     key={candidate._id}
                     hover
@@ -323,13 +335,28 @@ export default function CandidatesPage() {
               </TableBody>
             </Table>
             {/* INTENTIONAL ISSUE: No empty state component — just an empty table */}
-            {filtered.length === 0 && !loading && (
+            {candidates.length === 0 && !loading && (
               <Box sx={{ py: 6, textAlign: 'center' }}>
                 <Typography color="text.secondary">No candidates found.</Typography>
               </Box>
             )}
           </TableContainer>
+
+
         )}
+        <Box sx={{ border: "1px solid black", width: "100%", height: "30px" ,display:"flex",justifyContent:"end"}}
+        >
+          <Button onClick={()=>setLimit(limit-5>1?limit-5:5)}>-5</Button>
+          <Typography>Limit:{limit}</Typography>
+          
+          <Button onClick={()=>setLimit(limit+5<50?limit+5:50)}>+5</Button>
+
+          <Button onClick={()=>setPage(page>1?page-1:1)}>-</Button>
+          <Typography>{"          "+Math.ceil(page)+"        "}</Typography>
+          <Button onClick={()=>setPage(page<totalPages?page+1:totalPages)}>+</Button>
+
+        <Box>{totalPages+" Pages"}</Box>
+        </Box>
       </Card>
     </Box>
   )
